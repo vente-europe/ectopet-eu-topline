@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ectopet — EU Markets Top Line (12M)</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f1f5f9;color:#1e293b;font-size:13px}
+header{background:#0f2942;color:#fff;padding:18px 32px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:1.1rem;font-weight:700;letter-spacing:.01em}
+header span{font-size:.75rem;color:#94a3b8}
+.main{max-width:1100px;margin:0 auto;padding:28px 24px}
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px}
+.kpi{background:#fff;border-radius:8px;padding:14px 18px;box-shadow:0 1px 3px rgba(0,0,0,.07)}
+.kpi-v{font-size:1.25rem;font-weight:700;color:#0f2942;line-height:1.2}
+.kpi-l{font-size:.68rem;color:#64748b;margin-top:5px;text-transform:uppercase;letter-spacing:.05em}
+.charts-row{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:24px}
+.card{background:#fff;border-radius:8px;padding:18px 20px;box-shadow:0 1px 3px rgba(0,0,0,.07);margin-bottom:18px}
+.card h3{font-size:.83rem;font-weight:600;color:#475569;margin-bottom:16px}
+.chart-wrap{position:relative;height:300px}
+table{width:100%;border-collapse:collapse}
+th{background:#f8fafc;text-align:left;padding:8px 10px;font-weight:600;color:#475569;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid #e2e8f0}
+td{padding:7px 10px;border-bottom:1px solid #f1f5f9;font-size:.82rem}
+tr:hover td{background:#f8fafc}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;flex-shrink:0}
+.flag{margin-right:6px}
+.note{font-size:.7rem;color:#64748b;margin-top:18px;padding:10px 13px;background:#f8fafc;border-radius:6px;border-left:2px solid #cbd5e1;line-height:1.6}
+.total-row td{font-weight:700;color:#0f2942;background:#f8fafc;border-top:2px solid #e2e8f0}
+th.sortable{cursor:pointer;user-select:none;position:relative;padding-right:18px}
+th.sortable:hover{color:#0f2942;background:#eef2f7}
+th.sortable::after{content:'⇅';position:absolute;right:3px;top:50%;transform:translateY(-50%);font-size:.65rem;color:#94a3b8}
+th.sortable.asc::after{content:'▲';color:#2563eb}
+th.sortable.desc::after{content:'▼';color:#2563eb}
+@media(max-width:700px){.kpi-row{grid-template-columns:1fr}.charts-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="clHeader">Competitive Landscape — Template Preview</h1>
+  <span id="clSubheader">Standalone template &middot; competitive-landscape.html</span>
+</header>
+
+<div class="main">
+  <div class="kpi-row" id="clKpis"></div>
+  <div class="charts-row">
+    <div class="card">
+      <h3 id="clBarTitle"></h3>
+      <div class="chart-wrap"><canvas id="clBarChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3 id="clPieTitle"></h3>
+      <div class="chart-wrap"><canvas id="clPieChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 id="clTableTitle"></h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Marketplace</th>
+          <th>Currency</th>
+          <th class="sortable" style="text-align:right" data-sort="units30d">30-Day Units</th>
+          <th style="text-align:right">&times;12</th>
+          <th class="sortable" style="text-align:right" data-sort="units12m">12M Units</th>
+          <th class="sortable" style="text-align:right" data-sort="revenue12m">12M Revenue &euro;</th>
+          <th class="sortable" style="text-align:right" data-sort="share">Share</th>
+        </tr>
+      </thead>
+      <tbody id="clTableBody"></tbody>
+    </table>
+  </div>
+  <!-- Brand Share Charts -->
+  <div class="charts-row">
+    <div class="card">
+      <h3>Brand Share by Revenue &mdash; 12M (&euro;)</h3>
+      <div class="chart-wrap"><canvas id="brandRevPie"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Brand Share by Units &mdash; 12M</h3>
+      <div class="chart-wrap"><canvas id="brandUnitsPie"></canvas></div>
+    </div>
+  </div>
+
+  <div class="note" id="clNote"></div>
+</div>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║  CL_DATA — ONLY EDIT THIS BLOCK                                           ║
+// ║  Everything below renders from this data. Do not edit the rendering code.  ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+
+var CL_DATA = {
+
+  // ── Header ──
+  title: 'Ectopet (Flea & Pest Control) \u2014 EU Markets Top Line',
+  subtitle: '12-Month Projection \u00a0|\u00a0 Data: Last 30 Days (26 Mar 2026)',
+
+  // ── Chart titles ──
+  barTitle: 'Revenue by Marketplace \u2014 12M (\u20ac)',
+  pieTitle: 'Unit Share by Marketplace \u2014 12M',
+  tableTitle: 'Units & Revenue by Marketplace \u2014 12M',
+
+  // ── Currency symbol for display ──
+  currency: '\u20ac',
+
+  // ── KPI Row (3 boxes) ──
+  kpis: [
+    { value: '\u20ac22.5M', label: 'Total 12M Revenue (all markets)' },
+    { value: '1,168,000', label: 'Total 12M Units Sold' },
+    { value: '5 Markets', label: 'UK \u2022 DE \u2022 FR \u2022 IT \u2022 ES' }
+  ],
+
+  // ── Marketplace data ──
+  markets: [
+    { code: 'UK', flag: '\ud83c\uddec\ud83c\udde7', name: 'United Kingdom (UK)', color: '#dc2626', currency: 'GBP \u2192 EUR', units30d: 51304, units12m: 615642, revenue12m: 13207115 },
+    { code: 'FR', flag: '\ud83c\uddeb\ud83c\uddf7', name: 'France (FR)', color: '#0891b2', currency: 'EUR', units30d: 17210, units12m: 206516, revenue12m: 3339260 },
+    { code: 'DE', flag: '\ud83c\udde9\ud83c\uddea', name: 'Germany (DE)', color: '#2563eb', currency: 'EUR', units30d: 10594, units12m: 127126, revenue12m: 2510527 },
+    { code: 'IT', flag: '\ud83c\uddee\ud83c\uddf9', name: 'Italy (IT)', color: '#7c3aed', currency: 'EUR', units30d: 9377, units12m: 112527, revenue12m: 1876062 },
+    { code: 'ES', flag: '\ud83c\uddea\ud83c\uddf8', name: 'Spain (ES)', color: '#d97706', currency: 'EUR', units30d: 8849, units12m: 106189, revenue12m: 1556859 }
+  ],
+
+  // ── Note text (HTML allowed) ──
+  note: '<strong>Data source:</strong> Helium 10 X-Ray extension \u2014 30-day snapshot exported 26 Mar 2026, per marketplace keyword extraction with duplicates removed by ASIN (DE: 134, UK: 216, FR: 144, IT: 70, ES: 89 ASINs). \u00a0\u00a0<strong>Methodology:</strong> 30-day figures \u00d7 12 = annual projection. \u00a0\u00a0<strong>FX rate (ECB, Mar 2026):</strong> GBP \u2192 EUR 1.195. \u00a0\u00a0Revenue figures are category-level (all ASINs in each marketplace file summed).'
+
+};
+
+// ╔══════════════════════════════════════════════════════════════════════════════╗
+// ║  RENDERING ENGINE — DO NOT EDIT BELOW THIS LINE                           ║
+// ╚══════════════════════════════════════════════════════════════════════════════╝
+
+(function clInit() {
+  var D = CL_DATA;
+  var markets = D.markets;
+  var LABELS = markets.map(function(m) { return m.code; });
+  var REVENUE = markets.map(function(m) { return m.revenue12m; });
+  var UNITS = markets.map(function(m) { return m.units12m; });
+  var COLORS = markets.map(function(m) { return m.color; });
+  var totalRev = REVENUE.reduce(function(a, b) { return a + b; }, 0);
+  var totalUnits = UNITS.reduce(function(a, b) { return a + b; }, 0);
+  var totalUnits30d = markets.reduce(function(a, m) { return a + m.units30d; }, 0);
+
+  // ── Header ──
+  document.getElementById('clHeader').innerHTML = D.title;
+  document.getElementById('clSubheader').textContent = D.subtitle;
+
+  // ── Chart titles ──
+  document.getElementById('clBarTitle').textContent = D.barTitle;
+  document.getElementById('clPieTitle').textContent = D.pieTitle;
+  document.getElementById('clTableTitle').textContent = D.tableTitle;
+
+  // ── KPIs ──
+  document.getElementById('clKpis').innerHTML = D.kpis.map(function(k) {
+    return '<div class="kpi"><div class="kpi-v">' + k.value + '</div><div class="kpi-l">' + k.label + '</div></div>';
+  }).join('');
+
+  // ── Sortable Table ──
+  var clSort = { key: null, dir: 'desc' };
+
+  function renderMarketTable(data) {
+    var rows = data.map(function(m) {
+      var share = (m.revenue12m / totalRev * 100).toFixed(1);
+      return '<tr>' +
+        '<td><span class="dot" style="background:' + m.color + '"></span>' + m.flag + ' ' + m.name + '</td>' +
+        '<td>' + m.currency + '</td>' +
+        '<td class="num">' + m.units30d.toLocaleString() + '</td>' +
+        '<td class="num">12\u00d7</td>' +
+        '<td class="num">' + m.units12m.toLocaleString() + '</td>' +
+        '<td class="num">' + D.currency + m.revenue12m.toLocaleString() + '</td>' +
+        '<td class="num">' + share + '%</td></tr>';
+    }).join('');
+    rows += '<tr class="total-row"><td colspan="2"><strong>Total</strong></td>' +
+      '<td class="num">' + totalUnits30d.toLocaleString() + '</td>' +
+      '<td class="num">\u2014</td>' +
+      '<td class="num">' + totalUnits.toLocaleString() + '</td>' +
+      '<td class="num">' + D.currency + totalRev.toLocaleString() + '</td>' +
+      '<td class="num">100%</td></tr>';
+    document.getElementById('clTableBody').innerHTML = rows;
+  }
+
+  renderMarketTable(markets);
+
+  document.querySelectorAll('th.sortable').forEach(function(th) {
+    th.addEventListener('click', function() {
+      var key = th.dataset.sort;
+      if (clSort.key === key) { clSort.dir = clSort.dir === 'desc' ? 'asc' : 'desc'; }
+      else { clSort.key = key; clSort.dir = 'desc'; }
+      document.querySelectorAll('th.sortable').forEach(function(h) { h.classList.remove('asc','desc'); });
+      th.classList.add(clSort.dir);
+      var sorted = markets.slice().sort(function(a, b) {
+        var va = key === 'share' ? a.revenue12m / totalRev : a[key];
+        var vb = key === 'share' ? b.revenue12m / totalRev : b[key];
+        return clSort.dir === 'asc' ? va - vb : vb - va;
+      });
+      renderMarketTable(sorted);
+    });
+  });
+
+  // ── Note ──
+  document.getElementById('clNote').innerHTML = D.note;
+
+  // ── Bar chart ──
+  Chart.register(ChartDataLabels);
+  var cur = D.currency;
+
+  function fmtCur(v) {
+    return v >= 1e6 ? cur + (v / 1e6).toFixed(1) + 'M' : cur + (v / 1e3).toFixed(0) + 'K';
+  }
+
+  new Chart(document.getElementById('clBarChart'), {
+    type: 'bar',
+    data: {
+      labels: LABELS,
+      datasets: [{
+        data: REVENUE,
+        backgroundColor: COLORS,
+        borderRadius: 4,
+        borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            font: { size: 11 }, padding: 10, boxWidth: 12, boxHeight: 12,
+            generateLabels: function() {
+              return LABELS.map(function(label, i) {
+                return {
+                  text: label + '  ' + (REVENUE[i] / totalRev * 100).toFixed(1) + '%',
+                  fillStyle: COLORS[i],
+                  strokeStyle: COLORS[i],
+                  lineWidth: 0,
+                  index: i,
+                  hidden: false
+                };
+              });
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) { return ' ' + cur + ctx.parsed.y.toLocaleString('en', { maximumFractionDigits: 0 }); }
+          }
+        },
+        datalabels: {
+          anchor: 'end',
+          align: 'end',
+          formatter: function(v) { return fmtCur(v); },
+          font: { size: 11, weight: '600' },
+          color: '#1e293b'
+        }
+      },
+      layout: { padding: { top: 22 } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 12 } } },
+        y: {
+          grid: { color: '#e2e8f0' },
+          ticks: { callback: function(v) { return fmtCur(v); } }
+        }
+      }
+    }
+  });
+
+  // ── Doughnut chart ──
+  new Chart(document.getElementById('clPieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: LABELS,
+      datasets: [{
+        data: UNITS,
+        backgroundColor: COLORS,
+        borderWidth: 2,
+        borderColor: '#fff'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '52%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: {
+            font: { size: 11 }, padding: 10, boxWidth: 12, boxHeight: 12,
+            generateLabels: function(chart) {
+              return chart.data.labels.map(function(label, i) {
+                var val = chart.data.datasets[0].data[i];
+                var pct = (val / totalUnits * 100).toFixed(1);
+                var small = i >= 3;
+                return {
+                  text: small ? label + '  ' + pct + '%' : label,
+                  fillStyle: COLORS[i],
+                  strokeStyle: COLORS[i],
+                  lineWidth: 0,
+                  index: i,
+                  hidden: false
+                };
+              });
+            }
+          }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              var pct = (ctx.parsed / totalUnits * 100).toFixed(1);
+              return ' ' + ctx.parsed.toLocaleString() + ' units (' + pct + '%)';
+            }
+          }
+        },
+        datalabels: {
+          display: function(ctx) { return ctx.dataIndex < 3; },
+          formatter: function(v) {
+            return (v / totalUnits * 100).toFixed(1) + '%';
+          },
+          color: '#fff',
+          font: { size: 11, weight: '700' }
+        }
+      }
+    }
+  });
+  // ── Brand Share Pie Charts ──
+  var BRAND_DATA = [
+    { name: 'Virbac',    rev: 2351064, units: 73616 },
+    { name: 'FRONTLINE', rev: 1900311, units: 86791 },
+    { name: 'Advantage', rev: 1886067, units: 86435 },
+    { name: 'Itch',      rev: 1087693, units: 44162 },
+    { name: 'NOPE!',     rev: 1051793, units: 37594 },
+    { name: 'REPELEM',   rev: 1029097, units: 43873 },
+    { name: 'Patronus',  rev: 962951,  units: 37763 },
+    { name: 'Petsly',    rev: 934184,  units: 50900 },
+    { name: 'Quebec',    rev: 896596,  units: 40625 },
+    { name: 'Generic',   rev: 542270,  units: 12075 },
+    { name: 'Other',     rev: 9847442, units: 654151 }
+  ];
+  var PALETTE = ['#2563eb','#dc2626','#0891b2','#d97706','#7c3aed','#ea580c','#059669','#e11d48','#8b5cf6','#0284c7','#94a3b8'];
+
+  function sortedBrandPie(id, sortKey, total, prefix) {
+    var other = BRAND_DATA.filter(function(b) { return b.name === 'Other'; });
+    var rest = BRAND_DATA.filter(function(b) { return b.name !== 'Other'; });
+    rest.sort(function(a, b) { return b[sortKey] - a[sortKey]; });
+    var sorted = rest.concat(other);
+    var labels = sorted.map(function(b) { return b.name; });
+    var values = sorted.map(function(b) { return b[sortKey]; });
+    var colors = sorted.map(function(_, i) { return PALETTE[i]; });
+
+    new Chart(document.getElementById(id), {
+      type: 'doughnut',
+      data: {
+        labels: labels,
+        datasets: [{ data: values, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '48%',
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: {
+              font: { size: 10.5 }, padding: 7, boxWidth: 11, boxHeight: 11,
+              generateLabels: function(chart) {
+                return chart.data.labels.map(function(label, i) {
+                  var val = chart.data.datasets[0].data[i];
+                  var p = (val / total * 100).toFixed(1);
+                  return { text: label + '  ' + p + '%', fillStyle: colors[i], strokeStyle: colors[i], lineWidth: 0, index: i, hidden: false };
+                });
+              }
+            }
+          },
+          tooltip: {
+            callbacks: {
+              label: function(ctx) {
+                var p = (ctx.parsed / total * 100).toFixed(1);
+                return prefix === '\u20ac'
+                  ? ' \u20ac' + ctx.parsed.toLocaleString() + ' (' + p + '%)'
+                  : ' ' + ctx.parsed.toLocaleString() + ' units (' + p + '%)';
+              }
+            }
+          },
+          datalabels: {
+            display: function(ctx) { return (ctx.dataset.data[ctx.dataIndex] / total * 100) >= 5; },
+            formatter: function(v) { return (v / total * 100).toFixed(1) + '%'; },
+            color: '#fff',
+            font: { size: 10.5, weight: '700' }
+          }
+        }
+      }
+    });
+  }
+
+  var brandTotalRev = BRAND_DATA.reduce(function(a,b){return a+b.rev},0);
+  var brandTotalUnits = BRAND_DATA.reduce(function(a,b){return a+b.units},0);
+  sortedBrandPie('brandRevPie', 'rev', brandTotalRev, '\u20ac');
+  sortedBrandPie('brandUnitsPie', 'units', brandTotalUnits, '#');
+
+})();
+</script>
+</body>
+</html>
